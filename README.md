@@ -355,7 +355,8 @@ Each of these was found on real traces, fixed, and pinned by a regression test:
 - **A late wake-up while only lower-priority threads ran is the platform**, not the program.
 - **Measure on a quiet host.** QEMU's virtual CPUs share the host's cores: running a test suite on
   the host during a capture inflated a 0.13 ms job to 1.3 ms "running". Captures for the tables
-  above were taken with the host idle.
+  above were taken with the host idle. **Run captures, and any recorded demo, on an idle host:**
+  host CPU contention can make the shipped check reject a correct fix.
 - **The harness must not verify a bug that never happened.** A fix is only VERIFIED if the bug
   reproduced first.
 
