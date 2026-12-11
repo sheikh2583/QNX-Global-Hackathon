@@ -11,7 +11,7 @@ Real-time bugs are timing bugs. Every function can be correct while the system i
 
 ## What it does
 
-TraceLens is a host tool for QNX 8.0 that turns a kernel event trace into findings, code fixes, and a verdict measured on the target. It runs entirely on your machine and your QNX target: no API keys, no cloud, no black box: the rules that prove a bug are deterministic, and the learned radar that catches the bugs no rule knows is a small JSON file read by the standard library. The same trace and source always give the same diagnosis and the same patch.
+TraceLens is a host tool for QNX 8.0 that turns a kernel event trace into findings, code fixes, and a verdict measured on the target. It runs entirely on your machine and your QNX target: no API keys, no cloud, no black box: the rules that prove a bug are deterministic, and the learned radar, which suggests where to look when no rule applies, is a small JSON file read by the standard library. The radar was built and measured on workloads we wrote ourselves and did not transfer to the two real third-party programs we tried (memcached, NNG); the rules prove, the radar only suggests. The same trace and source always give the same diagnosis and the same patch.
 
 - **Finds** five classes of real-time bugs with deterministic detectors: priority inversion, Send/Reply deadlocks and blocking chains, mutex contention, interrupt-handler overruns, and deadline misses (plus lost wake-up and stuck-job rules added while testing on other people's code). Every finding cites the exact trace events that prove it.
 - **Understands QNX.** QNX mutexes inherit priority by default, so most textbook inversions can't happen. TraceLens looks for the ones that can: ownerless semaphores and `_NTO_CHF_FIXED_PRIORITY` channels. It reads priorities from kernel events over time, so a traced inheritance boost is recognised. Message-passing deadlocks are found per channel. Locks inside procnto are told apart from yours.
@@ -40,9 +40,9 @@ TraceLens is a host tool for QNX 8.0 that turns a kernel event trace into findin
   - Z5 motor encoder: p99 time with the interrupt masked 2.41 → 0.24 ms; p99 interrupt response 2.08 → 0.57 ms.
 - **Detection** (held-out run, 10 captures per build): every planted bug caught in **10 of 10** runs, every hand-written reference fix clean in **10 of 10**, healthy system programs **0 findings in 30 runs**.
 - **Learned radar**, trained on healthy behaviour only, from **1,920 real QNX 8.0 captures** collected
-  in one night on the target plus 1,920 simulated. On held-out real captures it flags **326 buggy
+  in one night on the target plus 1,920 simulated. On held-out real QNX captures of workloads we wrote ourselves it flags **326 buggy
   traces that no rule reports at all**, with **0 false alarms on 148 healthy ones**. The rules alone
-  catch 400 of the 883 held-out buggy captures; with the radar, 726. The extra 326 are almost entirely
+  catch 400 of the 883 held-out buggy captures; with the radar, 726 (on real QNX captures of workloads we wrote ourselves; on memcached and NNG the radar did not help). The extra 326 are almost entirely
   the four bug families **no rule exists for**: a lost wake-up and a period overrun **100%** of the
   time, a lock-order deadlock **84%**, and a starved low-priority job never — that one is the same
   behaviour as healthy deferred work unless a deadline is declared.

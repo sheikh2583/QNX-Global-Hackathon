@@ -4,7 +4,7 @@
 
 **Find, fix, and prove real-time bugs on QNX.** TraceLens reads a QNX Neutrino kernel event trace, finds timing bugs with deterministic detectors (priority inversion, Send/Reply deadlocks, mutex contention, interrupt-handler overruns, deadline misses), rewrites the code with the QNX-specific fix for the root cause it proved, rebuilds it with `qcc`, re-runs it on the QNX target, and accepts the fix only if repeated re-traces show the bug is gone.
 
-No API keys, no cloud, no black box: the rules that prove a bug are deterministic, and the learned radar that catches the bugs no rule knows is a small JSON file read by the standard library. The same trace and source always give the same diagnosis and the same patch. The core is pure Python 3.11 standard library.
+No API keys, no cloud, no black box: the rules that prove a bug are deterministic, and the learned radar, which suggests where to look when no rule applies, is a small JSON file read by the standard library. The radar was built and measured on workloads we wrote ourselves and did not transfer to the two real third-party programs we tried (memcached, NNG); the rules prove, the radar only suggests. The same trace and source always give the same diagnosis and the same patch. The core is pure Python 3.11 standard library.
 
 ## Try it in one minute (no QNX needed)
 
@@ -41,6 +41,10 @@ tracelens analyze my_trace.txt.gz -c bugzoo/gen/tlgen.toml --radar
 healthy traces, so it can flag a thread whose behaviour no rule has a name for, and it names the
 labelled pattern that behaviour most resembles. It is a small JSON file read by the standard library:
 no API key, no network, and the same answer every time.
+
+## Relation to existing tools
+
+On the product pages and documentation we read, QNX's System Profiler, Tracealyzer and SystemView are manual or visual trace tools, and Linux's rtla/timerlat analyses Linux kernel traces; none of those pages describe building a patch and re-measuring it on a QNX target. TraceLens claims only that closed loop: find from a QNX kernel trace, patch, rebuild, re-run on the target, and report a statistical verdict. It does not claim to be the first trace analyser, and its detection is a set of hand-written rules.
 
 ## Hosted demo
 
@@ -109,7 +113,7 @@ QNX 8.0 target (QEMU x86_64)                        Host (Linux / WSL2)
 | **Send/Reply deadlock & chains** | A wait-for graph over QNX's synchronous message passing. Servers are resolved from COMM events (rcvid pairing), so connections made before the capture count. A process can only break a cycle if a thread is receiving **on the channel being called**. |
 | **Mutex contention** | An uncontended QNX mutex never enters the kernel, so every `MUTEX`-state interval is real contention. Locks inside procnto (kernel addresses) are reported at LOW: not yours to fix. |
 | **IRQ latency / handler overrun** | `InterruptAttachEvent()` → `InterruptWait()` → `InterruptUnmask()`: the interrupt stays masked while the handler thread works. Shared vectors keep all their handlers. |
-| **Unusual behaviour** (learned) | Trained on healthy QNX traces only, per thread and 20 ms window: 19 features of scheduling behaviour, no names or absolute priorities, so it cannot memorise a program. On held-out real captures it flags 326 buggy traces that no rule reports, with 0 false alarms on 148 healthy ones. Reported MEDIUM, never gates a build and never gets an automatic patch. It also names the closest labelled pattern it has seen, and how loose that match is. |
+| **Unusual behaviour** (learned) | Trained on healthy QNX traces only, per thread and 20 ms window: 19 features of scheduling behaviour, no names or absolute priorities, so it cannot memorise a program. On held-out real QNX captures of workloads we wrote ourselves it flags 326 buggy traces that no rule reports, with 0 false alarms on 148 healthy ones. It did not transfer to the memcached and NNG case studies below (it flagged healthy and buggy runs alike). Reported MEDIUM, never gates a build and never gets an automatic patch. It also names the closest labelled pattern it has seen, and how loose that match is. |
 | **Deadline misses** | Measured from the job's **release** (fitted period grid or `TL_RELEASE` marker), with a breakdown of every late job: late wake-up, waiting for the CPU, blocked, running. A late wake-up while nothing of equal or higher priority held the CPU is platform timer latency, not the program. |
 
 ## How it fixes
@@ -378,7 +382,7 @@ night on the target) plus 1,920 from its own simulator: 16 scenarios, four of wh
 | Caught by neither | 157 |
 | False alarms on the 148 held-out **healthy** captures | **0** |
 
-The rules alone find 400 of 883; with the radar, 726. Those 326 extra are almost all the four bug
+The rules alone find 400 of 883; with the radar, 726 (on real QNX captures of workloads we wrote ourselves; on memcached and NNG the radar flagged healthy and buggy runs alike, so it did not help there). Those 326 extra are almost all the four bug
 families **no rule exists for**: a lost wake-up and a period overrun caught **100%** of the time, a
 lock-order deadlock **84%**, and a starved low-priority job **never** — starvation and healthy
 deferred work are the same behaviour unless a deadline is declared, which is what the deadline rule
