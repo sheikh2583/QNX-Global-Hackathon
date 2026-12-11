@@ -1,5 +1,7 @@
 # TraceLens
 
+**[Watch the video (2:26)](https://youtu.be/A_p-Z3ta4e4)** · [Devpost entry](https://devpost.com/software/tracelens-0mwszt) · [Live demo](https://qnx-global-hackathon.onrender.com/) · [Codelab](docs/codelab/index.md)
+
 **Find, fix, and prove real-time bugs on QNX.** TraceLens reads a QNX Neutrino kernel event trace, finds timing bugs with deterministic detectors (priority inversion, Send/Reply deadlocks, mutex contention, interrupt-handler overruns, deadline misses), rewrites the code with the QNX-specific fix for the root cause it proved, rebuilds it with `qcc`, re-runs it on the QNX target, and accepts the fix only if repeated re-traces show the bug is gone.
 
 No API keys, no cloud, no black box: the rules that prove a bug are deterministic, and the learned radar that catches the bugs no rule knows is a small JSON file read by the standard library. The same trace and source always give the same diagnosis and the same patch. The core is pure Python 3.11 standard library.
@@ -70,7 +72,7 @@ pre-renders the committed traces' pages at deploy time (one trace per process: t
 380 MB to analyze, under the free plan's 512 MB), and starts `tracelens serve --host 0.0.0.0` on
 Render's `$PORT`. Measured in a simulation of that flow: build 45 s, server 23 MB of memory, pages
 in under 10 ms. The QNX VM stays on your machine, so proving a fix on the kernel is shown from the
-recorded runs; Render's `PYTHON_VERSION` value is **(verify)** on first deploy.
+recorded runs.
 
 ## How it works
 
@@ -383,9 +385,7 @@ deferred work are the same behaviour unless a deadline is declared, which is wha
 is for. On the families that do have rules, the rules remain better: they cite the kernel events
 that prove the bug, where the radar only says "unlike anything healthy".
 
-Two things worth saying plainly. The simulated traces are not filler: trained on the real captures
-alone, the radar gives 2 false alarms on those 148 healthy traces, and 0 once the simulated ones join
-training — breadth of healthy behaviour is what they buy. And the four rule-less families were
+One thing worth saying plainly: the four rule-less families were
 written by us: withholding them from training is an honest experiment, but it is not proof that the
 radar will catch an unknown bug in someone else's program. The defensible claim is the measured one —
 trained only on healthy behaviour, it flags bug classes it was never shown, on real QNX 8.0 captures from a virtual machine, without

@@ -131,4 +131,4 @@ QNX SDP 8.0 (x86_64 and aarch64le) · QNX Neutrino (`procnto-smp-instr`, `tracel
 - Code: https://github.com/sheikh2583/QNX-Global-Hackathon
 - Live demo: https://qnx-global-hackathon.onrender.com/ (`tracelens serve`: real QNX traces analyzed, fixes planned, uploads)
 - Codelab: https://github.com/sheikh2583/QNX-Global-Hackathon/blob/main/docs/codelab/index.md
-- Video: `[TBD: YouTube URL]`
+- Video: https://youtu.be/A_p-Z3ta4e4
