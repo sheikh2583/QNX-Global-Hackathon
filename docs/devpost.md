@@ -13,7 +13,7 @@ Real-time bugs are timing bugs. Every function can be correct while the system i
 
 TraceLens is a host tool for QNX 8.0 that turns a kernel event trace into findings, code fixes, and a verdict measured on the target. It runs entirely on your machine and your QNX target: no API keys, no cloud, no black box: the rules that prove a bug are deterministic, and the learned radar that catches the bugs no rule knows is a small JSON file read by the standard library. The same trace and source always give the same diagnosis and the same patch.
 
-- **Finds** five classes of real-time bugs with deterministic detectors: priority inversion, Send/Reply deadlocks and blocking chains, mutex contention, interrupt-handler overruns, and deadline misses. Every finding cites the exact trace events that prove it.
+- **Finds** five classes of real-time bugs with deterministic detectors: priority inversion, Send/Reply deadlocks and blocking chains, mutex contention, interrupt-handler overruns, and deadline misses (plus lost wake-up and stuck-job rules added while testing on other people's code). Every finding cites the exact trace events that prove it.
 - **Understands QNX.** QNX mutexes inherit priority by default, so most textbook inversions can't happen. TraceLens looks for the ones that can: ownerless semaphores and `_NTO_CHF_FIXED_PRIORITY` channels. It reads priorities from kernel events over time, so a traced inheritance boost is recognised. Message-passing deadlocks are found per channel. Locks inside procnto are told apart from yours.
 - **Fixes.** Each proven root cause maps to a QNX-specific source transform: a semaphore used as a lock becomes a `PTHREAD_PRIO_INHERIT` mutex; a fixed-priority channel gets its flag dropped; an interrupt thread that works before `InterruptUnmask()` unmasks first and hands the work to a pulse-driven worker at a priority below every interrupt thread in the trace; private work leaves a contended critical section. Each transform checks its safety preconditions in the code (a semaphore used as a signal, a pointer into shared data, an early `return` inside a lock all make it back off) and otherwise gives the exact lines and the fix to make by hand.
 - **Proves.** `tracelens fix` captures the program 5 times, patches a sandbox copy, builds it with `qcc`, runs it 5 more times under `tracelogger`, and compares: VERIFIED requires the finding gone in every run, nothing new, and statistically faster response times (Mann-Whitney U). If the verdict is NOT FIXED, it diagnoses the patched build's own traces and fixes again (one fix often uncovers the next cause).
@@ -58,11 +58,11 @@ TraceLens is a host tool for QNX 8.0 that turns a kernel event trace into findin
   kernel events that prove it. And the four rule-less families were written by us, so withholding them
   from training is an honest experiment, not proof the radar will catch an unknown bug in a stranger's
   code. What is measured is this: trained only on healthy behaviour, it flags bug classes it was never
-  shown, on real hardware, without crying wolf.
+  shown, on real QNX 8.0 captures from a virtual machine, without crying wolf.
 
 ## Where QNX shows
 
-- **Video:** 0:00-0:49 is the fix loop; **0:49-1:04 is a real run on the QNX 8.0 target** (`uname -a` on the QNX machine, then `tracelens fix` on the target, ending VERIFIED); 1:04 onward shows the results measured on that target.
+- **Video:** 0:00-0:55 is the fix loop; **0:55-1:35 is a real screen recording of the QNX 8.0 target** (`uname -a` and `pidin` on the QNX machine, then two `tracelens fix` runs, each ending VERIFIED); 1:35 onward shows the results measured on that target.
 - **Output you can open:** `docs/results/detect.md` and `docs/results/fix.md` (every run captured on QNX 8.0), `fixtures/real/` (raw QNX kernel traces), and the recorded live fix at `/replay/z1_infusion_pump_live` on the demo.
 - **Code that builds for or runs on QNX:** the five workloads in `bugzoo/` (QNX C: `MsgSend`, `ChannelCreate`, `InterruptAttachEvent`, `ThreadCtl`, `TraceEvent`), built with `qcc`; the QNX-specific rewrites in `src/tracelens/remedy/`; the capture path `src/tracelens/target/capture.py` (`tracelogger` on `procnto-smp-instr`). The README's "Evidence of QNX use" table lists every QNX API with its file.
 - **Build and run:** README "Run it on QNX": SDP 8.0, a QEMU x86_64 VM from `mkqnximage`, `qcc -Vgcc_ntox86_64`; the codelab (`docs/codelab/`) walks it end to end.
@@ -70,13 +70,13 @@ TraceLens is a host tool for QNX 8.0 that turns a kernel event trace into findin
 
 ## How it relates to QNX's own tools
 
-QNX already records the evidence: the instrumented kernel (`procnto-smp-instr`) with `tracelogger` and `traceprinter`, and QNX's graphical trace viewer for reading a timeline (the Momentics System Profiler **(verify: confirm the 8.0 tool name)**). TraceLens does not replace them; it reads the same `traceprinter` output. What it adds is the step after reading: it names the root cause with the kernel events that prove it, writes the QNX-specific source change, rebuilds with `qcc`, re-records on the target and decides with a statistical test whether the fix worked. The QNX-specific part is real: a POSIX semaphore has no owner, so QNX cannot boost the thread that holds it, while a mutex with `PTHREAD_PRIO_INHERIT` can; a fixed-priority channel (`_NTO_CHF_FIXED_PRIORITY`) switches inheritance off on purpose.
+QNX already records the evidence: the instrumented kernel (`procnto-smp-instr`) with `tracelogger` and `traceprinter`, and QNX's graphical trace viewer for reading a timeline (the Momentics System Profiler). TraceLens does not replace them; it reads the same `traceprinter` output. What it adds is the step after reading: it names the root cause with the kernel events that prove it, writes the QNX-specific source change, rebuilds with `qcc`, re-records on the target and decides with a statistical test whether the fix worked. The QNX-specific part is real: a POSIX semaphore has no owner, so QNX cannot boost the thread that holds it, while a mutex with `PTHREAD_PRIO_INHERIT` can; a fixed-priority channel (`_NTO_CHF_FIXED_PRIORITY`) switches inheritance off on purpose.
 
 ## What it does not do, stated plainly
 
 - **All timing is measured on emulators.** The target is QNX 8.0 under QEMU, nested inside WSL2 on Windows, and the aarch64 results are emulated (TCG). Absolute milliseconds are not hardware numbers; every verdict compares builds on the same machine under the same load, with a statistical test. It has not been run on a QNX board.
 - **The bugs are planted.** The bug zoo is five small programs we wrote with realistic bugs, and the 16 generated scenarios and the 883 held-out traces come from our own generator. The held-out set is unseen by the models, but it is not independent of its author.
-- **Third-party evidence is narrow.** `rt-tests` v2.11 has no bug and TraceLens raised no findings in 16 runs (a clean result); the one genuine third-party fix is a small teaching exercise with exactly the shape of one fix rule, on one VM and x86_64 only. It is not a bug found in production code.
+- **Third-party evidence is narrow.** `rt-tests` v2.11 has no bug and TraceLens raised no findings in 16 runs. It fixed and verified two bugs in code we did not write: a teaching exercise, and memcached's lost wake-up, whose rule we wrote after studying that bug. NNG's deadlock was detected only after we added a rule, and upstream wrote its fix. All on one VM, x86_64 only.
 - **Known blind spots.** A starved low-priority job is invisible to the learned radar (the deadline rule catches it only if a deadline is declared); the classifier misses the Send/Reply deadlock (Z3) and the interrupt workload (Z5) on real traces, where the rules catch both; the radar does not transfer to aarch64 interrupt traces; Z3's fix changes the protocol, so it is guided, not automatic.
 - **Not a certified tool.** It is a research and productivity tool, not qualified under ISO 26262 or IEC 62304.
 
@@ -84,7 +84,7 @@ QNX already records the evidence: the instrumented kernel (`procnto-smp-instr`) 
 
 - **Target:** QNX SDP 8.0 on a QEMU x86_64 VM built with `mkqnximage` (4 CPUs, KVM, in WSL2), `procnto-smp-instr`, `tracelogger` in wide mode, `traceprinter`. Five C workloads with planted bugs, built with `qcc`, with hand-written reference fixes the fix engine never reads.
 - **Host:** a dependency-free Python core. The parser handles 32-bit counter wraps, cross-CPU reordering and missing clock rates. The model holds per-thread state and priority timelines, message pairing through COMM events, interrupt handlers from QNX 8.0's `IST_ATTACH` events, and integrity checks that detect dropped events.
-- **Fix engine:** a small C toolkit (comments and strings masked, brace matching, statement and declaration parsing, pointer-alias tracking) under five rules, one per root cause. It applies only what it has checked; every generated patch compiles warning-free with `qcc -Wall -Wextra`.
+- **Fix engine:** a small C toolkit (comments and strings masked, brace matching, statement and declaration parsing, pointer-alias tracking) under six rules, one per root cause (the deadlock rule gives guidance only). It applies only what it has checked; every generated patch compiles warning-free with `qcc -Wall -Wextra`.
 - **Verification:** multi-run before/after comparison with a one-sided Mann-Whitney U test, because one run under nested virtualization proves nothing; lossy captures are replaced, never scored.
 - **Learning:** one thread, one 20 ms window, 19 features of scheduling behaviour and no identities, so
   a model cannot memorise our programs. The simulator was corrected by measuring each feature against
@@ -130,5 +130,5 @@ QNX SDP 8.0 (x86_64 and aarch64le) · QNX Neutrino (`procnto-smp-instr`, `tracel
 
 - Code: https://github.com/sheikh2583/QNX-Global-Hackathon
 - Live demo: https://qnx-global-hackathon.onrender.com/ (`tracelens serve`: real QNX traces analyzed, fixes planned, uploads)
-- Codelab: `[TBD: GitHub Pages URL]`
+- Codelab: https://github.com/sheikh2583/QNX-Global-Hackathon/blob/main/docs/codelab/index.md
 - Video: `[TBD: YouTube URL]`

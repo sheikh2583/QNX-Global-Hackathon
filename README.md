@@ -388,7 +388,7 @@ alone, the radar gives 2 false alarms on those 148 healthy traces, and 0 once th
 training — breadth of healthy behaviour is what they buy. And the four rule-less families were
 written by us: withholding them from training is an honest experiment, but it is not proof that the
 radar will catch an unknown bug in someone else's program. The defensible claim is the measured one —
-trained only on healthy behaviour, it flags bug classes it was never shown, on real hardware, without
+trained only on healthy behaviour, it flags bug classes it was never shown, on real QNX 8.0 captures from a virtual machine, without
 crying wolf. Details: [results_train.md](docs/ml/results_train.md), [results_real.md](docs/ml/results_real.md).
 
 The protocol was fixed before the data existed, the held-out families are never trained on, and every
