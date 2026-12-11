@@ -44,7 +44,7 @@ no API key, no network, and the same answer every time.
 
 ## Relation to existing tools
 
-On the product pages and documentation we read, QNX's System Profiler, Tracealyzer and SystemView are manual or visual trace tools, and Linux's rtla/timerlat analyses Linux kernel traces; none of those pages describe building a patch and re-measuring it on a QNX target. TraceLens claims only that closed loop: find from a QNX kernel trace, patch, rebuild, re-run on the target, and report a statistical verdict. It does not claim to be the first trace analyser, and its detection is a set of hand-written rules.
+On the product pages and documentation we read, QNX's System Profiler, Tracealyzer and SystemView are manual or visual trace tools, and Linux's rtla/timerlat measures timer latency on Linux and reports where it came from; none of those pages describe building a patch and re-measuring it on a QNX target. TraceLens claims only that closed loop: find from a QNX kernel trace, patch, rebuild, re-run on the target, and report a statistical verdict. It does not claim to be the first trace analyser, and its detection is a set of hand-written rules.
 
 ## Hosted demo
 
